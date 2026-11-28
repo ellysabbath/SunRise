@@ -221,11 +221,11 @@ export default function Login() {
           <div className="mt-4 text-center text-sm text-slate-600">
             Huna akaunti?{' '}
             <Link
-              to="/register"
+              to="/support"
               className="inline-flex items-center gap-1 text-brand-600 font-semibold hover:underline"
             >
               <UserPlus size={12} />
-              Jisajili
+              wasiliana  na IT  meneja
             </Link>
           </div>
 

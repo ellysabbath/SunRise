@@ -20,6 +20,7 @@ import {
   ShoppingCart,
   Briefcase,
   Crown,
+ 
 } from 'lucide-react'
 
 import Footer from '../components/Footer'
@@ -74,13 +75,7 @@ export default function Landing() {
               Umesahau Nywila?
             </Link>
 
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 border border-brand-600 text-brand-600 rounded-lg text-xs sm:text-sm font-semibold hover:bg-brand-50 transition"
-            >
-              <UserPlus size={14} />
-              Jisajili
-            </Link>
+          
 
             <Link
               to="/login"
@@ -134,15 +129,7 @@ export default function Landing() {
             {/* HERO ACTIONS */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 mt-8 sm:mt-10">
 
-              <Link
-                to="/register"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand-600 text-white rounded-xl text-sm sm:text-base font-semibold hover:bg-brand-700 shadow-sm transition"
-              >
-                <UserPlus size={18} />
-                Fungua Akaunti
-                <ArrowRight size={16} />
-              </Link>
-
+          
               <Link
                 to="/login"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-slate-700 rounded-xl text-sm sm:text-base font-semibold border border-slate-200 hover:border-brand-300 hover:bg-slate-50 transition"
@@ -324,7 +311,7 @@ export default function Landing() {
               </h2>
 
               <p className="text-slate-600 mt-4 text-sm sm:text-base leading-relaxed">
-                Fungua akaunti yako na uanze kutumia huduma za
+                
                 SUNRISE GLASSES & ALUMINIUM PROFILES.
                 Unaweza kujisajili kama mteja au muuzaji.
                 Utapokea OTP kwa simu yako kuthibitisha akaunti.
@@ -357,12 +344,6 @@ export default function Landing() {
             {/* RIGHT SIDE */}
             <div className="space-y-3">
 
-              <AuthLink
-                to="/register"
-                Icon={UserPlus}
-                title="Fungua Akaunti"
-                desc="Jisajili kama mteja au muuzaji"
-              />
 
               <AuthLink
                 to="/login"
@@ -453,16 +434,7 @@ function PortalCard({
         {desc}
       </div>
 
-      <div className="mt-5 flex items-center text-sm text-brand-600 font-semibold">
-
-        Fungua Portal
-
-        <ChevronRight
-          size={16}
-          className="ml-1 transition group-hover:translate-x-1"
-        />
-
-      </div>
+    
 
     </Link>
   )

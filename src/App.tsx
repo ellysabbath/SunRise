@@ -61,6 +61,7 @@ import Notifications from './pages/shared/Notifications'
 import NotificationDetail from './pages/shared/NotificationDetail'
 import MyProfile from './pages/shared/MyProfile'
 import MySettings from './pages/shared/MySettings'
+import Support from './pages/auth/Support'
 
 // ==================================================================
 // APP
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
 
         <Route path="/login" element={<Login />} />
+        <Route path="/support" element={<Support />} />
 
         <Route path="/register" element={<Register />} />
 
