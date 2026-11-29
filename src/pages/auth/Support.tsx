@@ -34,7 +34,7 @@ const whatsappContacts = [
   },
 ]
 
-const supportEmail = 'mazaraedward@gmail.com'
+const supportEmail = 'hotnetapp@gmail.com'
 
 // ======================================================
 // UKURASA WA MSAADA

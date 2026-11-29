@@ -1,10 +1,8 @@
-
 import { productsApi, type Product } from "./products";
 import { customersApi, type Customer } from "./customers";
 import { ordersApi } from "./orders";
 
 export type Role = "mteja" | "muuzaji" | "mmiliki";
-
 export type SearchType = "bidhaa" | "mteja" | "order" | "page";
 
 export interface SearchResult {
@@ -28,8 +26,6 @@ interface RolePage {
   keywords?: string[];
 }
 
-// Kurasa zinazopatikana kwa kila role.
-// Routes hizi zimetokana na Sidebar.tsx yako.
 const ROLE_PAGES: Record<Role, RolePage[]> = {
   mteja: [
     { label: "Nyumbani", route: "/mteja", keywords: ["home", "dashboard"] },
@@ -108,7 +104,7 @@ export async function searchEverything(
   try {
     const [products, customers, orders] = await Promise.all([
       shouldSearch("bidhaa")
-        ? productsApi.list().catch(() => [] as Product[])
+        ? productsApi.list(store).catch(() => [] as Product[])
         : Promise.resolve([] as Product[]),
 
       shouldSearch("mteja") && role !== "mteja"
@@ -122,9 +118,7 @@ export async function searchEverything(
 
     const results: SearchResult[] = [];
 
-    // ==========================================================
-    // 1. BIDHAA
-    // ==========================================================
+    // BIDHAA
     if (shouldSearch("bidhaa")) {
       const productRoute =
         role === "mteja"
@@ -135,10 +129,12 @@ export async function searchEverything(
 
       products
         .filter((p) => {
-          const name = normalize(p.name);
-          const sku = normalize(p.sku);
+          if (p.is_active === false) return false;
 
-          return name.includes(q) || sku.includes(q);
+          return (
+            normalize(p.name).includes(q) ||
+            normalize(p.sku).includes(q)
+          );
         })
         .slice(0, limit)
         .forEach((p) => {
@@ -151,9 +147,7 @@ export async function searchEverything(
         });
     }
 
-    // ==========================================================
-    // 2. WATEJA
-    // ==========================================================
+    // WATEJA
     if (shouldSearch("mteja") && role !== "mteja") {
       const customerRoute =
         role === "muuzaji"
@@ -176,9 +170,7 @@ export async function searchEverything(
         });
     }
 
-    // ==========================================================
-    // 3. ORDERS
-    // ==========================================================
+    // ORDERS
     if (shouldSearch("order")) {
       const orderRoute =
         role === "mteja"
@@ -188,12 +180,10 @@ export async function searchEverything(
             : "/mmiliki/orders";
 
       orders
-        .filter((o: any) => {
-          const id = normalize(o.id);
-          const customerName = normalize(o.customer_name);
-
-          return id.includes(q) || customerName.includes(q);
-        })
+        .filter((o: any) =>
+          normalize(o.id).includes(q) ||
+          normalize(o.customer_name).includes(q)
+        )
         .slice(0, limit)
         .forEach((o: any) => {
           const id = String(o.id ?? "");
@@ -207,9 +197,7 @@ export async function searchEverything(
         });
     }
 
-    // ==========================================================
-    // 4. PAGES ZA ROLE HUSIKA
-    // ==========================================================
+    // PAGES
     if (shouldSearch("page")) {
       ROLE_PAGES[role]
         .filter((page) => {
@@ -217,9 +205,7 @@ export async function searchEverything(
             page.label,
             page.route,
             ...(page.keywords || []),
-          ]
-            .map(normalize)
-            .join(" ");
+          ].map(normalize).join(" ");
 
           return searchableText.includes(q);
         })
