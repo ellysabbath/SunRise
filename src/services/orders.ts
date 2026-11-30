@@ -1,10 +1,19 @@
+
 import api from "../lib/axios";
 
 // ==================================================================
 // Types
 // ==================================================================
-export type OrderStatus = "inasubiri_malipo" | "imekamilika" | "imekataliwa";
-export type PaymentStatus = "inasubiri" | "imethibitishwa" | "imekataliwa";
+export type OrderStatus =
+  | "inasubiri_malipo"
+  | "imekamilika"
+  | "imekataliwa";
+
+export type PaymentStatus =
+  | "inasubiri"
+  | "imethibitishwa"
+  | "imekataliwa";
+
 export type PaymentMethod =
   | "mpesa"
   | "tigopesa"
@@ -41,7 +50,7 @@ export interface Order {
   customer: string;
   customer_name: string;
   store: string;
-  store_name?: string;         // ✅ ongeza (backend inaweza kurudisha)
+  store_name?: string;
   order_date: string;
   status: OrderStatus;
   subtotal: string;
@@ -52,7 +61,6 @@ export interface Order {
   payments: Payment[];
 }
 
-// ✅ List params — ongeza hii
 export interface OrdersListParams {
   store?: string;
   customer?: string;
@@ -60,11 +68,24 @@ export interface OrdersListParams {
   limit?: number;
 }
 
+export interface OrderItemPayload {
+  product_id: string;
+  quantity: number;
+  unit_price: number;
+  unit_cost: number;
+}
+
+export interface UpdateOrderPayload {
+  customer_id?: string;
+  store_id?: string;
+  items: OrderItemPayload[];
+  discount?: number;
+}
+
 // ==================================================================
 // API
 // ==================================================================
 export const ordersApi = {
-  // ✅ list ina params
   list: (params?: OrdersListParams) =>
     api.get<Order[]>("/orders/", { params }).then((r) => r.data),
 
@@ -74,14 +95,16 @@ export const ordersApi = {
   create: (payload: {
     customer_id: string;
     store_id: string;
-    items: {
-      product_id: string;
-      quantity: number;
-      unit_price: number;
-      unit_cost: number;
-    }[];
+    items: OrderItemPayload[];
     discount?: number;
-  }) => api.post<Order>("/orders/", payload).then((r) => r.data),
+  }) =>
+    api.post<Order>("/orders/", payload).then((r) => r.data),
+
+  update: (id: string, payload: UpdateOrderPayload) =>
+    api.patch<Order>(`/orders/${id}/`, payload).then((r) => r.data),
+
+  delete: (id: string) =>
+    api.delete(`/orders/${id}/`).then((r) => r.data),
 
   addPayment: (
     orderId: string,

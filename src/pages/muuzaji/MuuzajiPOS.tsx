@@ -55,6 +55,7 @@ export default function MuuzajiPOS() {
   const [njiaMalipo, setNjiaMalipo] = useState<NjiaMalipo>('cash')
   const [kumbukumbu, setKumbukumbu] = useState('')
   const [kiasiKilicholipwa, setKiasiKilicholipwa] = useState('')
+  const [punguzo, setPunguzo] = useState('')
 
   const [payOpen, setPayOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -234,7 +235,7 @@ export default function MuuzajiPOS() {
   // ================================================================
   const add = (id: string) => {
     const product = products.find((p) => p.id === id)
-    if (!product) return
+    if (!product || product.stock_quantity <= 0) return
 
     setCart((current) => {
       const existing = current.find((item) => item.id === id)
@@ -250,8 +251,31 @@ export default function MuuzajiPOS() {
         )
       }
 
-      return [...current, { id, wingi: 1 }]
+      return [...current, { id, wingi: Math.min(1, product.stock_quantity) }]
     })
+  }
+
+  // Quantity inaweza kuingizwa manually, ikiwemo 0.25, 0.5 na 0.75.
+  const updateQuantity = (id: string, rawValue: string) => {
+    if (rawValue === '') {
+      setCart((current) =>
+        current.map((item) => item.id === id ? { ...item, wingi: 0 } : item)
+      )
+      return
+    }
+
+    const quantity = Number(rawValue)
+    const product = products.find((p) => p.id === id)
+    if (!product || !Number.isFinite(quantity) || quantity < 0) return
+
+    if (quantity > product.stock_quantity) {
+      notify(`Stoki iliyobaki ni ${product.stock_quantity} tu.`, false)
+      return
+    }
+
+    setCart((current) =>
+      current.map((item) => item.id === id ? { ...item, wingi: quantity } : item)
+    )
   }
 
   const inc = (id: string) => {
@@ -261,13 +285,14 @@ export default function MuuzajiPOS() {
     setCart((current) =>
       current.map((item) => {
         if (item.id !== id) return item
+        const next = item.wingi + 0.25
 
-        if (item.wingi + 1 > product.stock_quantity) {
+        if (next > product.stock_quantity) {
           notify(`Stoki iliyobaki ni ${product.stock_quantity} tu.`, false)
           return item
         }
 
-        return { ...item, wingi: item.wingi + 1 }
+        return { ...item, wingi: Number(next.toFixed(4)) }
       })
     )
   }
@@ -276,7 +301,9 @@ export default function MuuzajiPOS() {
     setCart((current) =>
       current
         .map((item) =>
-          item.id === id ? { ...item, wingi: item.wingi - 1 } : item
+          item.id === id
+            ? { ...item, wingi: Number((item.wingi - 0.25).toFixed(4)) }
+            : item
         )
         .filter((item) => item.wingi > 0)
     )
@@ -326,7 +353,13 @@ export default function MuuzajiPOS() {
     return Number.isFinite(value) && value >= 0 ? value : 0
   }, [kiasiKilicholipwa])
 
-  const salio = Math.max(0, total - kiasiNum)
+  const punguzoNum = useMemo(() => {
+    const value = Number(punguzo || 0)
+    return Number.isFinite(value) && value >= 0 ? value : 0
+  }, [punguzo])
+
+  const kiasiChaKulipa = Math.max(0, total - punguzoNum)
+  const salio = Math.max(0, kiasiChaKulipa - kiasiNum)
   const niMalipoKamilifu = salio <= 0.001
 
   const funguaMalipo = () => {
@@ -339,6 +372,7 @@ export default function MuuzajiPOS() {
 
     setKumbukumbu('')
     setNjiaMalipo('cash')
+    setPunguzo('')
     setKiasiKilicholipwa(total.toString())
     setPayOpen(true)
   }
@@ -354,8 +388,18 @@ export default function MuuzajiPOS() {
       return
     }
 
-    if (kiasiNum > total) {
-      notify(`Kiasi hakiwezi kuzidi ${formatTsh(total)}.`, false)
+    if (!Number.isFinite(punguzoNum) || punguzoNum < 0 || punguzoNum >= total) {
+      notify('Punguzo lazima liwe sifuri au zaidi, lakini liwe chini ya jumla ya bidhaa.', false)
+      return
+    }
+
+    if (kiasiNum > kiasiChaKulipa) {
+      notify(`Kiasi hakiwezi kuzidi ${formatTsh(kiasiChaKulipa)} baada ya punguzo.`, false)
+      return
+    }
+
+    if (lines.some((line) => line.wingi <= 0)) {
+      notify('Weka quantity sahihi kwa kila bidhaa.', false)
       return
     }
 
@@ -377,13 +421,17 @@ export default function MuuzajiPOS() {
     setSaving(true)
 
     try {
+      // Punguzo linagawanywa sawasawa kwa uwiano wa bei za bidhaa.
+      // Hivyo total inayohesabiwa na backend inakuwa kiasi baada ya punguzo.
+      const discountFactor = total > 0 ? kiasiChaKulipa / total : 1
+
       const order = await ordersApi.create({
         customer_id: mtejaId,
         store_id: storeId,
         items: lines.map((line) => ({
           product_id: line.id,
           quantity: line.wingi,
-          unit_price: Number(line.product.selling_price) || line.bei,
+          unit_price: (Number(line.product.selling_price) || line.bei) * discountFactor,
           unit_cost: Number(line.product.cost_price) || 0,
         })),
       })
@@ -422,6 +470,7 @@ export default function MuuzajiPOS() {
       setCart([])
       setKumbukumbu('')
       setKiasiKilicholipwa('')
+      setPunguzo('')
       setPayOpen(false)
 
       await Promise.all([loadData(false), loadCustomerOrders()])
@@ -872,9 +921,18 @@ export default function MuuzajiPOS() {
                     <Minus size={12} />
                   </button>
 
-                  <span className="text-sm font-bold w-8 text-center">
-                    {line.wingi}
-                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    max={line.stoki}
+                    step="any"
+                    value={line.wingi || ''}
+                    onChange={(e) => updateQuantity(line.id, e.target.value)}
+                    aria-label={`Quantity ya ${line.jina}`}
+                    className="w-24 px-2 py-1.5 text-center text-sm font-semibold border border-slate-200 rounded-lg"
+                    placeholder="Mf. 0.5"
+                  />
+                  <span className="text-[10px] text-slate-400">Weka kiasi</span>
 
                   <button
                     onClick={() => inc(line.id)}
@@ -943,10 +1001,47 @@ export default function MuuzajiPOS() {
             </div>
 
             <div className="p-4 space-y-4">
+              <div>
+                <label className="text-sm font-medium mb-1 block">
+                  Punguzo (TSh)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max={Math.max(0, total - 0.01)}
+                  step="any"
+                  value={punguzo}
+                  onChange={(e) => {
+                    setPunguzo(e.target.value)
+                    const nextDiscount = Number(e.target.value || 0)
+                    const nextPayable = Math.max(0, total - (Number.isFinite(nextDiscount) ? nextDiscount : 0))
+                    setKiasiKilicholipwa(
+                      njiaMalipo === 'deni' ? '0' : nextPayable.toString()
+                    )
+                  }}
+                  disabled={saving}
+                  placeholder="Andika kiasi cha punguzo"
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"
+                />
+                <p className="text-xs text-slate-500 mt-1">
+                  Punguzo litakatwa kwenye jumla kabla ya malipo.
+                </p>
+              </div>
+
               <div className="bg-slate-50 rounded-xl p-3 space-y-1.5">
                 <div className="flex justify-between text-sm">
-                  <span>Jumla ya Order</span>
+                  <span>Jumla ya bidhaa</span>
                   <span className="font-bold">{formatTsh(total)}</span>
+                </div>
+
+                <div className="flex justify-between text-sm text-red-600">
+                  <span>Punguzo</span>
+                  <span className="font-bold">- {formatTsh(punguzoNum)}</span>
+                </div>
+
+                <div className="flex justify-between text-sm border-t pt-1.5">
+                  <span>Amount ya kulipa</span>
+                  <span className="font-bold text-slate-900">{formatTsh(kiasiChaKulipa)}</span>
                 </div>
 
                 <div className="flex justify-between text-sm">
@@ -972,7 +1067,7 @@ export default function MuuzajiPOS() {
                 <input
                   type="number"
                   min="0"
-                  max={total}
+                  max={kiasiChaKulipa}
                   value={kiasiKilicholipwa}
                   onChange={(e) => setKiasiKilicholipwa(e.target.value)}
                   disabled={saving || njiaMalipo === 'deni'}
@@ -983,7 +1078,7 @@ export default function MuuzajiPOS() {
                 <div className="flex gap-2 mt-1.5 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => setKiasiKilicholipwa(total.toString())}
+                    onClick={() => setKiasiKilicholipwa(kiasiChaKulipa.toString())}
                     disabled={saving || njiaMalipo === 'deni'}
                     className="text-[11px] px-2 py-1 rounded bg-slate-100"
                   >
@@ -992,7 +1087,7 @@ export default function MuuzajiPOS() {
 
                   <button
                     type="button"
-                    onClick={() => setKiasiKilicholipwa((total / 2).toString())}
+                    onClick={() => setKiasiKilicholipwa((kiasiChaKulipa / 2).toString())}
                     disabled={saving || njiaMalipo === 'deni'}
                     className="text-[11px] px-2 py-1 rounded bg-slate-100"
                   >

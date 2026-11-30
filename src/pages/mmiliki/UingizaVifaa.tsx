@@ -575,8 +575,9 @@ function FomuMoja({
             type="number"
             value={stoki || ''}
             onChange={e => setStoki(Number(e.target.value))}
-            min={1}
-            placeholder="200"
+            min="0.01"
+            step="any"
+            placeholder="Mfano: 2.5"
             disabled={loading}
             className="mt-1 w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm"
           />
@@ -998,8 +999,9 @@ function FomuBulk({
                         stoki: Number(e.target.value),
                       })
                     }
-                    min={1}
-                    placeholder="200"
+                    min="0.01"
+                    step="any"
+                    placeholder="Mfano: 2.5"
                     disabled={saving || r.status === 'ok'}
                     className="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm"
                   />
