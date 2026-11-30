@@ -1,5 +1,6 @@
 
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   LogIn,
@@ -20,16 +21,82 @@ import {
   ShoppingCart,
   Briefcase,
   Crown,
- 
 } from 'lucide-react'
 
 import Footer from '../components/Footer'
+import { useAuth } from '../context/AuthContext'
+
+// ============================================================
+// ROLE REDIRECT
+// ============================================================
+
+function getRoleRedirectPath(role: string): string {
+  switch (role?.trim().toLowerCase()) {
+    case 'mteja':
+      return '/mteja'
+
+    case 'muuzaji':
+    case 'mhazini':
+      return '/muuzaji'
+
+    case 'mmiliki':
+      return '/mmiliki'
+
+    case 'admin':
+      return '/admin'
+
+    default:
+      return '/'
+  }
+}
 
 // ============================================================
 // LANDING PAGE
 // ============================================================
 
 export default function Landing() {
+  const navigate = useNavigate()
+  const { user, isAuthenticated, loading } = useAuth()
+
+  // ==========================================================
+  // AUTOMATIC REDIRECT FOR AUTHENTICATED USERS
+  // ==========================================================
+
+  useEffect(() => {
+    if (loading) return
+
+    if (isAuthenticated && user) {
+      const dashboard = getRoleRedirectPath(user.role)
+
+      if (dashboard !== '/') {
+        navigate(dashboard, { replace: true })
+      }
+    }
+  }, [loading, isAuthenticated, user, navigate])
+
+  // ==========================================================
+  // AUTHENTICATION LOADING SCREEN
+  // ==========================================================
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-brand-100 border-t-brand-600 rounded-full animate-spin mx-auto" />
+
+          <p className="text-sm text-slate-500 mt-4">
+            Inahakiki akaunti yako...
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // Prevent showing landing page while redirecting
+  if (isAuthenticated && user && getRoleRedirectPath(user.role) !== '/') {
+    return null
+  }
+
   return (
     <div className="min-h-screen bg-white flex flex-col">
 
@@ -55,7 +122,7 @@ export default function Landing() {
               </div>
 
               <div className="font-bold text-xs sm:text-sm leading-tight truncate">
-                & ALUMINIUM PROFILES
+                &amp; ALUMINIUM PROFILES
               </div>
 
               <div className="text-[10px] text-slate-500 leading-tight truncate">
@@ -75,8 +142,6 @@ export default function Landing() {
               Umesahau Nywila?
             </Link>
 
-          
-
             <Link
               to="/login"
               className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-brand-600 text-white rounded-lg text-xs sm:text-sm font-semibold hover:bg-brand-700 transition"
@@ -88,7 +153,6 @@ export default function Landing() {
           </div>
         </div>
       </header>
-
 
       {/* ======================================================
           HERO SECTION
@@ -105,19 +169,14 @@ export default function Landing() {
             </div>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 leading-tight tracking-tight">
-
               Karibu{' '}
-
               <span className="text-brand-600">
                 SUNRISE GLASSES
               </span>
-
               <br />
-
               <span className="text-brand-500">
-                & ALUMINIUM PROFILES
+                &amp; ALUMINIUM PROFILES
               </span>
-
             </h1>
 
             <p className="text-slate-600 mt-5 sm:mt-7 text-sm sm:text-base md:text-lg leading-relaxed max-w-3xl mx-auto">
@@ -129,7 +188,6 @@ export default function Landing() {
             {/* HERO ACTIONS */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 mt-8 sm:mt-10">
 
-          
               <Link
                 to="/login"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-slate-700 rounded-xl text-sm sm:text-base font-semibold border border-slate-200 hover:border-brand-300 hover:bg-slate-50 transition"
@@ -147,7 +205,6 @@ export default function Landing() {
           </div>
         </div>
       </section>
-
 
       {/* ======================================================
           PORTALS SECTION
@@ -208,7 +265,6 @@ export default function Landing() {
 
         </div>
       </section>
-
 
       {/* ======================================================
           FEATURES SECTION
@@ -288,7 +344,6 @@ export default function Landing() {
         </div>
       </section>
 
-
       {/* ======================================================
           REGISTRATION & AUTH SECTION
       ====================================================== */}
@@ -311,8 +366,7 @@ export default function Landing() {
               </h2>
 
               <p className="text-slate-600 mt-4 text-sm sm:text-base leading-relaxed">
-                
-                SUNRISE GLASSES & ALUMINIUM PROFILES.
+                SUNRISE GLASSES &amp; ALUMINIUM PROFILES.
                 Unaweza kujisajili kama mteja au muuzaji.
                 Utapokea OTP kwa simu yako kuthibitisha akaunti.
               </p>
@@ -340,10 +394,8 @@ export default function Landing() {
 
             </div>
 
-
             {/* RIGHT SIDE */}
             <div className="space-y-3">
-
 
               <AuthLink
                 to="/login"
@@ -379,7 +431,6 @@ export default function Landing() {
         </div>
       </section>
 
-
       {/* ======================================================
           FOOTER
       ====================================================== */}
@@ -389,7 +440,6 @@ export default function Landing() {
     </div>
   )
 }
-
 
 // ============================================================
 // PORTAL CARD
@@ -434,12 +484,9 @@ function PortalCard({
         {desc}
       </div>
 
-    
-
     </Link>
   )
 }
-
 
 // ============================================================
 // FEATURE CARD
@@ -472,7 +519,6 @@ function FeatureCard({
     </div>
   )
 }
-
 
 // ============================================================
 // AUTH LINK
